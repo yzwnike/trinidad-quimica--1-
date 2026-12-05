@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111612">
+  <title>NEUROVAULT — catálogo de recursos</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111612;
+      --panel: #1b211c;
+      --panel-raised: #242b25;
+      --paper: #eeece3;
+      --muted: #b6b9ad;
+      --line: #ffffff25;
+      --gold: #d7c18d;
+      --sage: #a9c5a5;
+      --cyan: #a5c9c4;
+      --mono: "SFMono-Regular", Consolas, monospace;
+      --sans: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 70% -15%, #34443a66, transparent 48%),
+        var(--bg);
+      color: var(--paper);
+      font-family: var(--sans);
+    }
+    a { color: inherit; }
+    button { font: inherit; }
+    .shell { width: min(1320px, calc(100% - 44px)); margin: 0 auto; }
+    .eyebrow, .micro, .tag, .resource-label, .route-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .12em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+    .eyebrow { color: var(--gold); }
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .wordmark { display: flex; align-items: center; gap: 10px; font: 11px var(--mono); letter-spacing: .12em; }
+    .wordmark::before {
+      width: 8px; height: 8px; border: 1px solid var(--gold); border-radius: 50%;
+      box-shadow: 0 0 14px #d7c18d66; content: "";
+    }
+    .masthead-note { color: var(--muted); font: 9px var(--mono); letter-spacing: .08em; text-align: right; }
+    .intro { padding: clamp(42px, 8vw, 100px) 0 36px; }
+    .intro h1 {
+      max-width: 930px;
+      margin: 18px 0;
+      font-size: clamp(44px, 8vw, 98px);
+      font-weight: 500;
+      letter-spacing: -.075em;
+      line-height: .9;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .intro-copy { max-width: 680px; color: #d0d2c8; font-size: 15px; line-height: 1.7; }
+    .notice {
+      max-width: 900px;
+      margin-top: 25px;
+      padding: 14px 17px;
+      border-left: 2px solid var(--gold);
+      background: #ffffff08;
+      color: #d2d3cb;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid var(--line); color: var(--muted); }
+    .tag::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .tag.real { color: var(--sage); }
+    .tag.procedural { color: var(--gold); }
+    .tag.pending { color: #e4a998; }
+    .jump-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 42px; }
+    .jump-nav a {
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font: 10px var(--mono);
+      letter-spacing: .08em;
+      text-decoration: none;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+    .jump-nav a:hover { border-color: var(--gold); background: #ffffff08; color: var(--paper); }
+
+    .proposal {
+      margin: 0 0 34px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #1a201b, #151a16 70%);
+      scroll-margin-top: 20px;
+    }
+    .proposal-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 25px 28px 20px;
+    }
+    .proposal-head h2 {
+      margin: 8px 0 0;
+      font-size: clamp(25px, 4vw, 42px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: 1;
+    }
+    .proposal-head p { max-width: 390px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .hero-image { position: relative; min-height: 250px; height: clamp(250px, 35vw, 430px); overflow: hidden; background: #202820; }
+    .hero-image img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .hero-image::after { position: absolute; inset: 0; background: linear-gradient(90deg, #101611a8, transparent 68%), linear-gradient(0deg, #101611b8, transparent 48%); content: ""; }
+    .hero-caption { position: absolute; z-index: 1; bottom: 20px; left: 24px; max-width: min(600px, calc(100% - 48px)); }
+    .hero-caption strong { display: block; margin-top: 7px; font-size: 15px; font-weight: 500; }
+    .hero-caption span { color: #e1e2d9cc; font: 9px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .proposal-body { padding: 26px 28px 30px; }
+    .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 26px; border: 1px solid var(--line); background: var(--line); }
+    .fact { min-height: 75px; padding: 13px; background: #171d18; }
+    .fact dt { margin-bottom: 8px; color: #aeb5a9; font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .fact dd { margin: 0; font-size: 12px; line-height: 1.5; }
+    .fact a { color: var(--paper); text-decoration-color: #ffffff55; text-underline-offset: 3px; }
+    .section-heading { display: flex; align-items: center; gap: 12px; margin: 30px 0 13px; color: var(--gold); }
+    .section-heading::after { flex: 1; border-top: 1px solid var(--line); content: ""; }
+    .assets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .asset {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #171d18;
+    }
+    .asset-media { position: relative; height: 180px; overflow: hidden; background: #202820; }
+    .asset-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .asset-media .media-note {
+      position: absolute; right: 9px; bottom: 9px; padding: 5px 7px;
+      background: #111612d9; color: var(--muted); font: 8px var(--mono); letter-spacing: .08em;
+    }
+    .asset-content { padding: 15px; }
+    .asset h4 { margin: 5px 0 7px; font-size: 17px; font-weight: 500; letter-spacing: -.025em; }
+    .asset-summary { min-height: 42px; margin: 0 0 12px; color: #c4c8bd; font-size: 11px; line-height: 1.6; }
+    .asset-data { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .asset-data div { min-width: 0; }
+    .asset-data dt { margin-bottom: 4px; color: #9da69b; font: 8px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .asset-data dd { margin: 0; color: #e1e2d9; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+    .asset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .asset-actions button, .asset-actions a {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 34px; padding: 8px 10px; border: 1px solid #ffffff44;
+      background: transparent; color: var(--paper); cursor: pointer;
+      font: 9px var(--mono); letter-spacing: .04em; text-decoration: none;
+      transition: background .2s, border-color .2s;
+    }
+    .asset-actions button:hover, .asset-actions a:hover { border-color: var(--gold); background: #d7c18d14; }
+    .asset-actions button:disabled { cursor: wait; opacity: .7; }
+    .model-stage { display: none; margin-top: 11px; }
+    .model-stage.is-open { display: block; }
+    model-viewer {
+      display: block;
+      width: 100%;
+      height: 230px;
+      background: radial-gradient(ellipse at 50% 70%, #39443a, #171d18 72%);
+      --poster-color: #171d18;
+    }
+    .viewer-status { min-height: 18px; margin: 6px 0 0; color: var(--muted); font: 9px/1.5 var(--mono); }
+    .texture-strip, .process-strip {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .texture, .process {
+      display: flex; align-items: start; gap: 12px; min-height: 72px;
+      padding: 13px; border: 1px solid var(--line); background: #171d18;
+    }
+    .texture-mark, .process-mark { flex: none; width: 24px; height: 24px; border: 1px solid #d7c18d80; border-radius: 50%; }
+    .texture h4, .process h4 { margin: 0 0 5px; font-size: 12px; font-weight: 500; }
+    .texture p, .process p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .texture a { text-decoration-color: #ffffff55; text-underline-offset: 3px; }
+    .warning {
+      margin-top: 12px; padding: 12px 14px; border: 1px solid #d7a29455;
+      background: #d7a2940b; color: #e1c5bd; font-size: 11px; line-height: 1.6;
+    }
+    .sketchfab-actions { margin-top: 10px; }
+    .footer-note { padding: 12px 0 46px; color: #aeb5a9; font-size: 11px; line-height: 1.7; }
+    .footer-note a { color: var(--paper); text-underline-offset: 3px; }
+
+    @media (max-width: 900px) {
+      .assets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .proposal-head { align-items: start; flex-direction: column; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: min(100% - 28px, 520px); }
+      .masthead { align-items: start; padding: 17px 0; }
+      .masthead-note { max-width: 150px; font-size: 8px; }
+      .intro { padding-top: 48px; }
+      .intro h1 { font-size: clamp(42px, 13vw, 64px); }
+      .intro-copy { font-size: 13px; }
+      .notice { font-size: 11px; }
+      .jump-nav { padding-bottom: 30px; }
+      .jump-nav a { flex: 1 1 30%; text-align: center; }
+      .proposal-head { padding: 20px 17px 17px; }
+      .proposal-body { padding: 18px 15px 21px; }
+      .hero-image { height: 270px; min-height: 0; }
+      .hero-caption { left: 15px; bottom: 15px; }
+      .facts { grid-template-columns: 1fr 1fr; }
+      .fact { min-height: 70px; padding: 10px; }
+      .assets { grid-template-columns: 1fr; }
+      .asset-media { height: 220px; }
+      .asset-summary { min-height: 0; }
+      .texture-strip, .process-strip { grid-template-columns: 1fr; }
+      model-viewer { height: 250px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="wordmark">NEUROVAULT / ARCHIVO DE RECURSOS</div>
+    <div class="masthead-note">FASE DE EXPLORACIÓN · NO MODIFICA LA WEB PRINCIPAL</div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div class="eyebrow">01 — Inventario antes de elegir</div>
+      <h1>Conoce los recursos.<br>Después elegimos.</h1>
+      <p class="intro-copy">
+        Tres direcciones visuales, con las fuentes concretas que se han podido verificar. Aquí puedes ver
+        las imágenes de ambiente, consultar las fichas originales y probar en el visor los modelos GLTF
+    de Poly Haven. Nada de este catálogo sustituye recursos ni cambia la experiencia principal.
+      </p>
+      <div class="notice">
+        <strong>Importante:</strong> un HDRI es una panorámica de iluminación y fondo, no un escenario 3D
+        transitable. Los portales, la arquitectura, las partículas y los efectos ópticos indicados como
+        procedurales tendrían que construirse mediante código; no se presentan como modelos ya encontrados.
+      </div>
+      <div class="legend" aria-label="Estados de los recursos">
+        <span class="tag real">Modelo o imagen real · fuente verificada</span>
+        <span class="tag procedural">Elemento procedural · por construir</span>
+        <span class="tag pending">Pendiente · no seleccionado para producción</span>
+      </div>
+    </section>
+
+    <nav class="jump-nav" aria-label="Ir a una propuesta">
+      <a href="#selva">A · SELVA</a>
+      <a href="#laboratorio">B · MICRO / LABORATORIO</a>
+      <a href="#cristal">C · CRISTAL</a>
+    </nav>
+
+    <section class="proposal" id="selva">
+      <header class="proposal-head">
+        <div>
+          <div class="route-label">PROPUESTA A · NATURAL / CINEMATOGRÁFICA</div>
+          <h2>La selva de los cinco umbrales</h2>
+        </div>
+        <p>Un claro tropical como umbral del archivo. Vegetación escaneada y luz ambiental real; entradas y camino aún serían una composición propia.</p>
+      </header>
+      <div class="hero-image">
+        <img src="assets/rainforest-trail.png" alt="Panorámica de sendero tropical de Rainforest Trail, Poly Haven" fetchpriority="high">
+        <div class="hero-caption">
+          <span>Ambiente real · panorama HDRI · CC0</span>
+          <strong>Rainforest Trail — Dimitrios Savva y Jarod Guest</strong>
+        </div>
+      </div>
+      <div class="proposal-body">
+        <dl class="facts">
+          <div class="fact"><dt>Fuente de ambiente</dt><dd><a href="https://polyhaven.com/a/rainforest_trail" target="_blank" rel="noopener">Ficha original ↗</a></dd></div>
+          <div class="fact"><dt>Resolución origen</dt><dd>24K · HDRI 1K: 1.96 MB</dd></div>
+          <div class="fact"><dt>Licencia / precio</dt><dd><a href="https://polyhaven.com/license" target="_blank" rel="noopener">CC0 · gratis ↗</a></dd></div>
+          <div class="fact"><dt>Uso previsto</dt><dd>Fondo, reflejos e iluminación; no es geometría transitable.</dd></div>
+        </dl>
+
+        <div class="section-heading resource-label">Modelos 3D concretos · glTF 1K</div>
+        <div class="assets">
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/pachira_aquatica_01.png?height=380&quality=90" alt="Modelo Pachira Aquatica 01 de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Vegetación · protagonista</div>
+              <h4>Pachira Aquatica 01</h4>
+              <p class="asset-summary">Arbusto tropical de troncos trenzados y hojas brillantes; aporta escala y volumen al primer plano.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Rob Tuytel · Rico Cilliers</dd></div>
+                <div><dt>Geometría</dt><dd>76,914 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 4.9 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pachira_aquatica_01/pachira_aquatica_01_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/pachira_aquatica_01" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Pachira Aquatica 01"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/anthurium_botany_01.png?height=380&quality=90" alt="Modelo Anthurium Botany 01 de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Vegetación · silueta</div>
+              <h4>Anthurium Botany 01</h4>
+              <p class="asset-summary">Mata baja de hojas anchas con nervaduras y brillo húmedo; buena para bordear los umbrales.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Rob Tuytel · Rico Cilliers</dd></div>
+                <div><dt>Geometría</dt><dd>4,134 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 3.09 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/anthurium_botany_01/anthurium_botany_01_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/anthurium_botany_01" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Anthurium Botany 01"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/fern_02.png?height=380&quality=90&v=334ce7aa" alt="Modelo Fern 02 de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Vegetación · detalle</div>
+              <h4>Fern 02</h4>
+              <p class="asset-summary">Cuatro matas de helechos con siluetas distintas. Es la variante más ligera de este grupo para probar en móvil.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Rob Tuytel · Rico Cilliers</dd></div>
+                <div><dt>Geometría</dt><dd>6,232 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 1.09 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/fern_02" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Fern 02"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+        </div>
+        <div class="section-heading resource-label">Superficie y elementos todavía por construir</div>
+        <div class="texture-strip">
+          <div class="texture"><span class="texture-mark" aria-hidden="true"></span><div><h4><a href="https://polyhaven.com/a/forest_ground_06" target="_blank" rel="noopener">Forest Ground 06 ↗</a></h4><p>Textura PBR de suelo forestal · Poly Haven · CC0. Resolución a seleccionar al producir.</p></div></div>
+          <div class="process"><span class="process-mark" aria-hidden="true"></span><div><h4>Umbrales, camino y atmósfera</h4><p>Procedurales: arquitectura de las cinco entradas, composición del sendero, rayos de luz y partículas.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="laboratorio">
+      <header class="proposal-head">
+        <div>
+          <div class="route-label">PROPUESTA B · CIENTÍFICA / EXPERIMENTAL</div>
+          <h2>El pulso de un microcosmos</h2>
+        </div>
+        <p>Un laboratorio de investigación como punto de partida. Los equipos existen como modelos PBR; la escala microscópica y sus estructuras serían una reinterpretación programada.</p>
+      </header>
+      <div class="hero-image">
+        <img src="assets/moon-lab.png" alt="Ambiente de laboratorio de Moon Lab, Poly Haven" loading="lazy">
+        <div class="hero-caption">
+          <span>Ambiente real · panorama HDRI · CC0</span>
+          <strong>Moon Lab — Greg Zaal</strong>
+        </div>
+      </div>
+      <div class="proposal-body">
+        <dl class="facts">
+          <div class="fact"><dt>Fuente de ambiente</dt><dd><a href="https://polyhaven.com/a/moon_lab" target="_blank" rel="noopener">Ficha original ↗</a></dd></div>
+          <div class="fact"><dt>Resolución origen</dt><dd>24K · HDRI 1K: 1.77 MB</dd></div>
+          <div class="fact"><dt>Licencia / precio</dt><dd><a href="https://polyhaven.com/license" target="_blank" rel="noopener">CC0 · gratis ↗</a></dd></div>
+          <div class="fact"><dt>Uso previsto</dt><dd>Fondo e iluminación de una instalación lunar; no es escena navegable.</dd></div>
+        </dl>
+
+        <div class="section-heading resource-label">Modelos 3D concretos · glTF 1K</div>
+        <div class="assets">
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/chemistry_set.png?height=380&quality=90" alt="Modelo Chemistry Set de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Equipo de laboratorio · principal</div>
+              <h4>Chemistry Set</h4>
+              <p class="asset-summary">Juego de cristalería, soportes, frascos y mechero Bunsen con etiquetas y desgaste visible.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Jiří Ptáček</dd></div>
+                <div><dt>Geometría</dt><dd>41,958 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 3.06 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/chemistry_set/chemistry_set_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/chemistry_set" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Chemistry Set"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/industrial_microscope.png?height=380&quality=90" alt="Modelo Industrial Microscope de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Instrumento · escala</div>
+              <h4>Industrial Microscope</h4>
+              <p class="asset-summary">Microscopio binocular de metal pintado y mandos detallados; objeto reconocible para establecer escala.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Lukas Walzer</dd></div>
+                <div><dt>Geometría</dt><dd>16,598 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 2.34 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/industrial_microscope/industrial_microscope_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/industrial_microscope" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Industrial Microscope"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+        </div>
+        <div class="section-heading resource-label">Materiales y elementos todavía por construir</div>
+        <div class="texture-strip">
+          <div class="texture"><span class="texture-mark" aria-hidden="true"></span><div><h4><a href="https://polyhaven.com/a/concrete_floor_02" target="_blank" rel="noopener">Concrete Floor 02 ↗</a></h4><p>Superficie PBR de hormigón · Poly Haven · CC0. Resolución a seleccionar al producir.</p></div></div>
+          <div class="texture"><span class="texture-mark" aria-hidden="true"></span><div><h4><a href="https://polyhaven.com/a/metal_plate_02" target="_blank" rel="noopener">Metal Plate 02 ↗</a></h4><p>Material PBR metálico · Poly Haven · CC0. Resolución a seleccionar al producir.</p></div></div>
+          <div class="texture"><span class="texture-mark" aria-hidden="true"></span><div><h4><a href="https://polyhaven.com/a/vintage_measuring_lab" target="_blank" rel="noopener">Vintage Measuring Lab ↗</a></h4><p>HDRI alternativo revisado, no es la imagen usada en este concepto: 17K, 1K HDR de 1.63 MB · Oliksiy Yakovlyev · CC0.</p></div></div>
+          <div class="process"><span class="process-mark" aria-hidden="true"></span><div><h4>Estructuras moleculares y arquitectura</h4><p>Procedurales: red molecular, cristales, membranas, profundidad microscópica y la cámara de transición. No hay un GLB molecular seleccionado.</p></div></div>
+          <div class="process"><span class="process-mark" aria-hidden="true"></span><div><h4>Recursos: assets separados</h4><p>La ficha de cada modelo confirma CC0. Las panorámicas y texturas son recursos distintos; ninguna representa por sí sola el laboratorio completo.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="cristal">
+      <header class="proposal-head">
+        <div>
+          <div class="route-label">PROPUESTA C · PERCEPCIÓN / INMERSIVA</div>
+          <h2>El prisma de la percepción</h2>
+        </div>
+        <p>Agua, mineral y refracción como lenguaje visual. La cascada y los minerales tienen fuentes reales; los efectos de lente y el umbral serían código original.</p>
+      </header>
+      <div class="hero-image">
+        <img src="assets/crystal-falls.png" alt="Panorámica de Crystal Falls, Poly Haven" loading="lazy">
+        <div class="hero-caption">
+          <span>Ambiente real · panorama HDRI · CC0</span>
+          <strong>Crystal Falls — Greg Zaal</strong>
+        </div>
+      </div>
+      <div class="proposal-body">
+        <dl class="facts">
+          <div class="fact"><dt>Fuente de ambiente</dt><dd><a href="https://polyhaven.com/a/crystal_falls" target="_blank" rel="noopener">Ficha original ↗</a></dd></div>
+          <div class="fact"><dt>Resolución origen</dt><dd>16K · HDRI 1K: 1.79 MB</dd></div>
+          <div class="fact"><dt>Licencia / precio</dt><dd><a href="https://polyhaven.com/license" target="_blank" rel="noopener">CC0 · gratis ↗</a></dd></div>
+          <div class="fact"><dt>Uso previsto</dt><dd>Fondo e iluminación; no es una cascada 3D navegable.</dd></div>
+        </dl>
+
+        <div class="section-heading resource-label">Candidatos de mineral · Sketchfab</div>
+        <div class="assets">
+          <article class="asset">
+            <div class="asset-media"><img src="https://media.sketchfab.com/models/d00df7944a7046f4ac923cf2a02c11af/thumbnails/d511b25e5a5341f0bec72d0b3983af08/d0c472779e434127a34c4827531702b1.jpeg" alt="Vista previa del modelo Quartz Geode de Digital Atlas of Ancient Life" loading="lazy"><span class="media-note">VISTA PREVIA DE SKETCHFAB</span></div>
+            <div class="asset-content">
+              <div class="micro">Muestra geológica · CC0</div>
+              <h4>Quartz Geode</h4>
+              <p class="asset-summary">Modelo de una geoda de 12 cm de Kentucky, publicado por Digital Atlas of Ancient Life.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Digital Atlas of Ancient Life</dd></div>
+                <div><dt>Geometría</dt><dd>247,106 triángulos</dd></div>
+                <div><dt>Formato / peso</dt><dd>GLB · aprox. 11.65 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions sketchfab-actions">
+                <a href="https://sketchfab.com/3d-models/quartz-geode-d00df7944a7046f4ac923cf2a02c11af" target="_blank" rel="noopener">Abrir modelo y visor ↗</a>
+                <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">Licencia CC0 ↗</a>
+              </div>
+              <div class="warning">No listo para integrar tal cual: el visor oficial notificó que el modelo era demasiado pesado para renderizar en el dispositivo de prueba. Habría que reducir malla y texturas y volver a probarlo, especialmente en móvil.</div>
+            </div>
+          </article>
+          <article class="asset">
+            <div class="asset-media"><img src="https://media.sketchfab.com/models/fad0357b5b444269946b2ca54c3cacf9/thumbnails/e8196e1023174f999609d3673ca088f8/1024x576.jpeg" alt="Vista previa del modelo Star-shaped quartz de Virtual Museums of Małopolska" loading="lazy"><span class="media-note">VISTA PREVIA DE SKETCHFAB</span></div>
+            <div class="asset-content">
+              <div class="micro">Alternativa mineral · CC0</div>
+              <h4>Star-shaped quartz</h4>
+              <p class="asset-summary">Muestra de museo catalogada como mineral; una alternativa más pequeña, pero no es una geoda abierta.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Virtual Museums of Małopolska</dd></div>
+                <div><dt>Geometría</dt><dd>59,994 triángulos</dd></div>
+                <div><dt>Formato / peso</dt><dd>GLB · aprox. 5.99 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions sketchfab-actions">
+                <a href="https://sketchfab.com/3d-models/star-shaped-quartz-fad0357b5b444269946b2ca54c3cacf9" target="_blank" rel="noopener">Abrir modelo y visor ↗</a>
+                <a href="https://muzea.malopolska.pl/en/objects-list/755" target="_blank" rel="noopener">Ficha del museo ↗</a>
+              </div>
+              <div class="warning">También requiere optimización o una prueba en otro dispositivo: su visor oficial dio el mismo aviso de renderizado durante la comprobación.</div>
+            </div>
+          </article>
+          <article class="asset">
+            <div class="asset-media"><img src="https://cdn.polyhaven.com/asset_img/primary/stone_01.png?height=380&quality=90" alt="Modelo Stone 01 de Poly Haven" loading="lazy"><span class="media-note">MODELO PBR</span></div>
+            <div class="asset-content">
+              <div class="micro">Roca · composición</div>
+              <h4>Stone 01</h4>
+              <p class="asset-summary">Roca escaneada que puede aportar una base material real; no sustituye un cristal ni una geoda.</p>
+              <dl class="asset-data">
+                <div><dt>Autoría</dt><dd>Dario Barresi · Rico Cilliers</dd></div>
+                <div><dt>Geometría</dt><dd>71,916 polígonos</dd></div>
+                <div><dt>Formato / peso</dt><dd>glTF 1K · aprox. 3.55 MB</dd></div>
+                <div><dt>Licencia / coste</dt><dd>CC0 · gratis</dd></div>
+              </dl>
+              <div class="asset-actions">
+                <button type="button" class="load-model" data-src="https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/stone_01/stone_01_1k.gltf">Abrir en visor 3D</button>
+                <a href="https://polyhaven.com/a/stone_01" target="_blank" rel="noopener">Ficha original ↗</a>
+              </div>
+              <div class="model-stage"><model-viewer camera-controls touch-action="pan-y" loading="lazy" shadow-intensity="0.8" alt="Vista 3D interactiva de Stone 01"></model-viewer><p class="viewer-status" aria-live="polite"></p></div>
+            </div>
+          </article>
+        </div>
+        <div class="section-heading resource-label">Superficie y elementos todavía por construir</div>
+        <div class="texture-strip">
+          <div class="texture"><span class="texture-mark" aria-hidden="true"></span><div><h4><a href="https://polyhaven.com/a/aerial_rocks_01" target="_blank" rel="noopener">Aerial Rocks 01 ↗</a></h4><p>Material PBR de roca · Poly Haven · CC0. Resolución a seleccionar al producir.</p></div></div>
+          <div class="process"><span class="process-mark" aria-hidden="true"></span><div><h4>Refracción, prisma y partículas</h4><p>Procedurales: lente/umbral, refracción, aberración cromática contenida y partículas. No se ha encontrado un prisma 3D ligero aprobado.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <strong>Conclusión de la investigación:</strong> Poly Haven ofrece activos CC0 con variantes glTF 1K y páginas originales que permiten revisar los modelos. Los dos minerales de Sketchfab también declaran CC0, pero no superaron la comprobación de renderizado del visor en el dispositivo disponible. El vídeo “Forest Nebula” se recibió como imagen fija, así que no se presenta como un vídeo analizado.
+      Para producir una escena final habría que decidir primero la propuesta y optimizar/probar cada modelo seleccionado en escritorio y móvil. Licencias: <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.
+    </footer>
+  </main>
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <script>
+    const viewerObjectUrls = new WeakMap();
+
+    async function waitForModelViewer() {
+      if (customElements.get('model-viewer')) return;
+      await Promise.race([
+        customElements.whenDefined('model-viewer'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('El visor 3D no respondió.')), 10000))
+      ]);
+    }
+
+    document.querySelectorAll('.load-model').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const card = button.closest('.asset');
+        const stage = card.querySelector('.model-stage');
+        const viewer = stage.querySelector('model-viewer');
+        const status = stage.querySelector('.viewer-status');
+        const source = button.dataset.src;
+
+        stage.classList.add('is-open');
+        button.disabled = true;
+        button.textContent = 'Cargando visor…';
+        status.textContent = 'Cargando el modelo desde su fuente original…';
+
+        try {
+          await waitForModelViewer();
+          const response = await fetch(source);
+          if (!response.ok) throw new Error('No se pudo obtener el archivo GLTF.');
+          const gltf = await response.json();
+          const slug = new URL(source).pathname.split('/').slice(-2, -1)[0];
+          const manifestResponse = await fetch(`https://api.polyhaven.com/files/${slug}?resolution=1k&format=gltf`);
+          if (!manifestResponse.ok) throw new Error('No se pudo consultar el manifiesto del modelo.');
+          const manifest = await manifestResponse.json();
+          const files = manifest.gltf['1k'].gltf.include;
+          const urlsByName = new Map(Object.entries(files).map(([path, file]) => [path.split('/').pop(), file.url]));
+          const resolveAsset = (uri) => {
+            const url = urlsByName.get(uri.split('/').pop());
+            if (!url) throw new Error(`Falta un archivo dependiente del modelo: ${uri}`);
+            return url;
+          };
+
+          gltf.buffers = gltf.buffers.map((buffer) => ({ ...buffer, uri: resolveAsset(buffer.uri) }));
+          gltf.images = gltf.images.map((image) => ({ ...image, uri: resolveAsset(image.uri) }));
+          const previousObjectUrl = viewerObjectUrls.get(viewer);
+          if (previousObjectUrl) URL.revokeObjectURL(previousObjectUrl);
+          const objectUrl = URL.createObjectURL(new Blob([JSON.stringify(gltf)], { type: 'model/gltf+json' }));
+          viewerObjectUrls.set(viewer, objectUrl);
+          const modelLoaded = new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('El modelo tardó demasiado en responder. Prueba la ficha original.')), 20000);
+            viewer.addEventListener('load', () => {
+              clearTimeout(timeout);
+              resolve();
+            }, { once: true });
+            viewer.addEventListener('error', () => {
+              clearTimeout(timeout);
+              reject(new Error('El visor remoto no pudo cargar este GLTF. Usa la ficha original para revisar el recurso.'));
+            }, { once: true });
+          });
+          viewer.src = objectUrl;
+          await modelLoaded;
+          button.textContent = 'Modelo cargado · arrastra para girar';
+          status.textContent = 'Modelo interactivo listo. Usa arrastre o controles táctiles para orbitar.';
+        } catch (error) {
+          button.textContent = 'No se pudo cargar · abrir ficha original';
+          status.textContent = error.message;
+          button.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

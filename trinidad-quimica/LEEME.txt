@@ -1,0 +1,91 @@
+NEUROVAULT — THE ARCHIVE OF ALTERED STATES
+
+ARCHIVOS
+- index.html: experiencia 3D con introduccion, atlas forestal, cinco pasillos y fichas.
+- data.js: base de datos original de sustancias; se conserva sin modificar.
+- assets/models/jungle_environment.glb: modelo local usado en la introduccion.
+
+INICIO
+1. Abre la carpeta en Visual Studio Code.
+2. Inicia un servidor local (por ejemplo, Live Server).
+3. Abre index.html desde ese servidor; no uses directamente file://.
+
+RECORRIDO
+- La introduccion usa Jungle Environment. Un gesto minimo de rueda, toque, arrastre
+  o flecha inicia una caminata de 4,5 segundos por el sendero hasta el atlas, con
+  balanceo e impactos de camara sincronizados con las pisadas.
+- Antes de mostrar la introduccion se preparan el bosque, los pasillos y las imagenes
+  de archivo; las texturas se reducen para limitar el uso de memoria en movil.
+- El atlas presenta cinco accesos sobre el mismo terreno texturizado y con la
+  vegetacion del modelo local de la introduccion. Las losas enlazan con un sendero
+  central que llega al borde inferior. Cada puerta lleva una placa de piedra con
+  su nombre y numero de registros; el cursor activa el portal, enciende su camino
+  y desplaza sutilmente la camara para dar paralaje real al bosque.
+  En pantallas estrechas, las cinco puertas se reducen y se alinean para evitar
+  que se solapen; sus etiquetas se mantienen legibles sobre las placas.
+  Las puertas se abren con clic o toque directo; los controles accesibles tambien
+  permiten navegar con teclado.
+- La introduccion y el atlas incluyen setas 3D estilizadas; hay una concentracion
+  mayor junto a la entrada Psicodelicas.
+- Al elegir una ruta, sus obras se preparan antes de abrir la puerta. La escena real
+  del pasillo se renderiza en vivo en un WebGLRenderTarget dentro de la apertura; la
+  camara de esa vista sigue la camara del pasillo y sus animaciones siguen activas.
+  La puerta se abre despues de que el portal esta listo. Durante la entrada, el atlas
+  se desvanece y deja la misma escena y obras a pantalla completa, sin una captura,
+  una pagina duplicada ni reiniciar la galeria.
+- En cada pasillo se puede recorrer la galeria con rueda, controles tactiles o arrastre.
+  Tocar una obra la enfoca; un segundo toque abre su ficha.
+- GALERIA / LISTA cambia la presentacion. «← Atlas» regresa a los cinco accesos.
+
+RECURSOS Y LICENCIAS
+- Jungle Environment, de Bindestrek (Sketchfab), licencia CC BY 4.0:
+  https://sketchfab.com/3d-models/jungle-environment-4133ba3021ce466e9ae88699d3585dfd
+  La copia optimizada para la web esta en assets/models/jungle_environment.glb.
+  La atribucion y el enlace al autor aparecen en la introduccion.
+- Mossy Forest HDRI, de Poly Haven (CC0), usado como iluminacion ambiental y fondo
+  forestal del atlas: https://polyhaven.com/a/mossy_forest
+  Se carga la copia local 4K en pantallas grandes y la 2K en pantallas estrechas.
+- Grass Path 2, de Poly Haven (CC0), usado en el suelo del atlas:
+  https://polyhaven.com/a/grass_path_2
+  Los mapas difuso y normal locales estan en assets/textures/grass_path_2; se carga
+  la version 4K en pantallas grandes y la version 2K en pantallas estrechas.
+- Large Sandstone Blocks 01, de Poly Haven (CC0), aporta los mapas PBR de arenisca
+  envejecida para los portales, el templo y los hitos del sendero:
+  https://polyhaven.com/a/large_sandstone_blocks_01
+  Los mapas locales de 2K estan en assets/textures/large_sandstone_blocks_01.
+- Calathea Orbifolia 01, de Poly Haven (CC0), anade follaje tropical de primer y
+  plano medio: https://polyhaven.com/a/calathea_orbifolia_01
+  El paquete glTF local usa mapas 2K en escritorio y 1K en pantallas estrechas;
+  las dos variantes suman aproximadamente 7.6 MB y el modelo tiene 16,688 poligonos.
+- Three.js 0.169.0 se carga desde jsDelivr mediante import map.
+- El codigo conserva referencias a modelos CC0 de Poly Haven:
+  Chemistry Set: https://polyhaven.com/a/chemistry_set
+  Portable Generator: https://polyhaven.com/a/portable_generator
+  Television 01: https://polyhaven.com/a/television_01
+  Anthurium Botany 01: https://polyhaven.com/a/anthurium_botany_01
+  Bunsen Burner: https://polyhaven.com/a/bunsen_burner
+
+Los portales del atlas combinan arcos de piedra, puertas de madera oscura y enredaderas.
+El terreno del atlas usa una malla propia de relieve suave y mapas PBR de Grass Path 2;
+la introduccion conserva sin cambios su terreno original. Palmeras, arbustos, hierba
+y flores seleccionadas se clonan del mismo entorno, con sus transformaciones relativas
+al GLB y fuera de las rutas. El horizonte combina una cordillera selvática y un templo
+escalonado generado para la escena. La piedra usa mapas PBR CC0 de 2K y la HDRI del
+fondo se carga a 4K en escritorio o 2K en pantallas estrechas.
+Los senderos y las esporas suaves se preparan en tiempo real con Three.js. La introduccion
+y el atlas usan la HDRI local como luz de entorno, iluminacion PBR, luz solar
+direccional y sombras suaves; no usan haces de focos hacia el cielo. No es ray tracing
+real: Three.js/WebGL mantiene la iluminacion en tiempo real compatible con el navegador
+y el hardware del usuario.
+El modelo de la introduccion es un entorno 3D local; no se utiliza una panoramica 360
+como sustituto de la escena.
+
+REQUISITOS
+- Conexion a Internet para Three.js, Google Fonts y las imagenes de sustancias.
+- No requiere npm ni proceso de compilacion.
+- Se recomienda probar en un navegador con WebGL habilitado.
+- Si el GLB no carga, comprueba la ruta assets/models/jungle_environment.glb o usa
+  «SALTAR INTRO». Los errores de recursos remotos se registran en la consola.
+
+DATOS
+data.js conserva sus registros originales.

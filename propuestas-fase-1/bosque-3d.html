@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07100d">
+  <title>NEUROVAULT — bosque 3D</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #eff0e5;
+      --muted: #c1c9bc;
+      --gold: #d3c28d;
+      --line: #e7eee32c;
+      --mono: "SFMono-Regular", Consolas, monospace;
+      --sans: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: #07100d; color: var(--paper); font-family: var(--sans); }
+    button { color: inherit; font: inherit; }
+    #scene { position: fixed; inset: 0; overflow: hidden; isolation: isolate; }
+    #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .veil {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, #06100dcb 0%, #06100d70 25%, transparent 64%),
+        linear-gradient(0deg, #050b09a8 0%, transparent 34%, #050b092e 100%);
+    }
+    .topbar, .copy, .bottom, .mobile-controls { position: absolute; z-index: 2; }
+    .topbar {
+      top: max(18px, env(safe-area-inset-top));
+      left: clamp(18px, 3.2vw, 46px);
+      right: clamp(18px, 3.2vw, 46px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      pointer-events: none;
+    }
+    .wordmark, .eyebrow, .status, .note, .credits, .bottom-label {
+      font: 9px/1.6 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .wordmark { display: flex; align-items: center; gap: 10px; }
+    .wordmark::before {
+      width: 8px; height: 8px; border: 1px solid var(--gold); border-radius: 50%;
+      box-shadow: 0 0 14px #d3c28d99; content: "";
+    }
+    .status {
+      max-width: min(390px, 48vw);
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      background: #07100da8;
+      color: #d8ded4;
+      letter-spacing: .05em;
+      text-align: right;
+      backdrop-filter: blur(12px);
+    }
+    .status[data-state="error"] { border-color: #d99a8066; color: #f0c3b4; }
+    .status[data-state="ready"] { border-color: #a9c5a555; color: #d3e2cc; }
+    .copy {
+      left: clamp(22px, 7vw, 100px);
+      bottom: clamp(118px, 18vh, 185px);
+      width: min(610px, 74vw);
+      pointer-events: none;
+      text-shadow: 0 2px 18px #000b;
+    }
+    .eyebrow { display: flex; align-items: center; gap: 11px; color: var(--gold); }
+    .eyebrow::before { width: 28px; border-top: 1px solid currentColor; content: ""; }
+    h1 {
+      margin: 17px 0 13px;
+      font-size: clamp(42px, 7.3vw, 96px);
+      font-weight: 500;
+      letter-spacing: -.075em;
+      line-height: .84;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .lede { max-width: 440px; margin: 0; color: #e0e6dc; font-size: clamp(12px, 1.25vw, 15px); line-height: 1.7; }
+    .bottom {
+      right: clamp(18px, 3.2vw, 46px);
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: clamp(18px, 3.2vw, 46px);
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      pointer-events: none;
+    }
+    .bottom-label { color: #d9dfd4; letter-spacing: .08em; }
+    .bottom-label span { display: block; margin-top: 4px; color: #b7c0b5; font-size: 8px; }
+    .actions { display: flex; gap: 8px; pointer-events: auto; }
+    .actions button {
+      min-height: 39px;
+      padding: 0 13px;
+      border: 1px solid #e7eee36b;
+      background: #07100dc9;
+      color: var(--paper);
+      cursor: pointer;
+      font: 9px var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      transition: background .2s, color .2s, transform .2s;
+      backdrop-filter: blur(12px);
+    }
+    .actions button:hover { transform: translateY(-2px); background: var(--paper); color: #111812; }
+    .mobile-controls { display: none; }
+    .credits {
+      position: absolute;
+      z-index: 2;
+      top: 60px;
+      right: clamp(18px, 3.2vw, 46px);
+      max-width: min(365px, 43vw);
+      color: #d1d8cfb8;
+      font-size: 8px;
+      letter-spacing: .06em;
+      line-height: 1.65;
+      text-align: right;
+      pointer-events: auto;
+    }
+    .credits a { color: #eee9d9; text-underline-offset: 3px; }
+    .credits summary { cursor: pointer; list-style: none; }
+    .credits summary::-webkit-details-marker { display: none; }
+    .credits[open] { padding: 10px 12px; border: 1px solid var(--line); background: #07100de8; backdrop-filter: blur(12px); }
+    .credits[open] summary { margin-bottom: 7px; color: var(--gold); }
+    .credits p { margin: 0 0 6px; }
+    .credits p:last-child { margin-bottom: 0; }
+    #failure-list { margin-top: 4px; color: #f0c3b4; }
+    .joystick {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border: 1px solid #ecf1e75a;
+      border-radius: 50%;
+      background: #07100d66;
+      touch-action: none;
+      backdrop-filter: blur(10px);
+    }
+    .joystick::before, .joystick::after {
+      position: absolute;
+      top: 50%; left: 50%;
+      background: #e5eee344;
+      content: "";
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .joystick::before { width: 1px; height: 55%; }
+    .joystick::after { width: 55%; height: 1px; }
+    .stick {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 38px; height: 38px;
+      border: 1px solid #e7d8a4c9;
+      border-radius: 50%;
+      background: #d3c28d39;
+      box-shadow: 0 0 18px #d3c28d40;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    @media (max-width: 760px) {
+      .veil { background: linear-gradient(0deg, #050b09c9 0%, #050b0966 33%, transparent 67%, #050b093d 100%); }
+      .topbar { top: max(13px, env(safe-area-inset-top)); }
+      .topbar { gap: 10px; }
+      .wordmark { gap: 6px; font-size: 7px; letter-spacing: .08em; white-space: nowrap; }
+      .status { max-width: 58vw; padding: 7px 8px; font-size: 8px; }
+      .credits { top: 49px; right: 18px; max-width: 57vw; font-size: 7px; }
+      .copy { right: 20px; bottom: calc(165px + env(safe-area-inset-bottom)); left: 22px; width: auto; }
+      h1 { max-width: 460px; margin: 12px 0 9px; font-size: clamp(42px, 12.6vw, 65px); }
+      .lede { max-width: 355px; font-size: 12px; line-height: 1.55; }
+      .eyebrow { font-size: 8px; }
+      .bottom { bottom: max(12px, env(safe-area-inset-bottom)); align-items: end; }
+      .bottom-label { max-width: 42%; font-size: 7px; }
+      .bottom-label span { font-size: 7px; }
+      .actions button { min-height: 35px; padding: 0 9px; font-size: 8px; }
+      .mobile-controls {
+        right: 20px;
+        bottom: calc(62px + env(safe-area-inset-bottom));
+        left: 20px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .joystick { pointer-events: auto; }
+      .look-note { width: 104px; color: #dce4d9b8; font: 8px/1.5 var(--mono); text-align: right; text-transform: uppercase; }
+    }
+    @media (max-width: 420px) {
+      .copy { bottom: calc(165px + env(safe-area-inset-bottom)); }
+      .lede { max-width: 310px; }
+      .bottom-label { max-width: 37%; }
+      .joystick { width: 92px; height: 92px; }
+      .look-note { width: 92px; font-size: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="scene" aria-label="Demostración navegable de bosque tropical tridimensional">
+    <div class="veil" aria-hidden="true"></div>
+    <header class="topbar">
+      <div class="wordmark">NEUROVAULT <span>·</span> ECOSISTEMA 01</div>
+      <div id="status" class="status" role="status" aria-live="polite">Preparando escena tridimensional…</div>
+    </header>
+    <details class="credits">
+      <summary>REFERENCIAS Y RECURSOS +</summary>
+      <p>Referencia de atmósfera: <a href="https://motionsites.ai/3d-websites?prompt=moss-valley" target="_blank" rel="noopener">Moss Valley · MotionSites</a>. Se inspeccionó la tarjeta y su clip público; no se abrió una demo interactiva ni se consultó el prompt de pago.</p>
+      <p>Modelos 3D glTF 1K: <a href="https://polyhaven.com/a/pachira_aquatica_01" target="_blank" rel="noopener">Pachira Aquatica 01</a>, <a href="https://polyhaven.com/a/fern_02" target="_blank" rel="noopener">Fern 02</a> y <a href="https://polyhaven.com/a/anthurium_botany_01" target="_blank" rel="noopener">Anthurium Botany 01</a> · Rob Tuytel y Rico Cilliers · <a href="https://polyhaven.com/license" target="_blank" rel="noopener">CC0</a>.</p>
+      <p id="failure-list"></p>
+    </details>
+    <section class="copy" aria-label="Descripción de la escena">
+      <div class="eyebrow">Archivo de estados alterados · exploración 3D</div>
+      <h1>Un bosque<br>que respira</h1>
+      <p class="lede">Un ecosistema nocturno construido en tiempo real: vegetación PBR, terreno con relieve, raíces vivas y cinco umbrales de luz ocultos entre la niebla.</p>
+    </section>
+    <div class="mobile-controls" aria-label="Controles táctiles">
+      <div id="joystick" class="joystick" aria-label="Joystick para desplazarse">
+        <div id="stick" class="stick"></div>
+      </div>
+      <div class="look-note">Desliza el lado derecho para mirar</div>
+    </div>
+    <footer class="bottom">
+      <div class="bottom-label">ESCENA INDEPENDIENTE <span>WASD / rueda avanza · arrastra para mirar</span><span>No modifica la web ni el atlas</span></div>
+      <div class="actions">
+        <button id="reset" type="button">Volver al inicio</button>
+      </div>
+    </footer>
+    <noscript>Esta demostración necesita JavaScript y WebGL para renderizar el entorno 3D.</noscript>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const status = document.querySelector("#status");
+    const failureList = document.querySelector("#failure-list");
+    const sceneRoot = document.querySelector("#scene");
+    const isMobile = matchMedia("(max-width: 760px)").matches;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const failures = [];
+
+    function setStatus(message, state) {
+      status.textContent = message;
+      status.dataset.state = state || "";
+    }
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: false,
+        powerPreference: "high-performance"
+      });
+    } catch (error) {
+      setStatus("WebGL no está disponible en este navegador.", "error");
+      failureList.textContent = error.message;
+      throw error;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+    renderer.shadowMap.enabled = !isMobile;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.setAttribute("aria-label", "Vista tridimensional. Usa WASD o el joystick para desplazarte y arrastra para mirar.");
+    sceneRoot.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#08130f");
+    scene.fog = new THREE.FogExp2("#13231b", 0.015);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 150);
+    const startPosition = new THREE.Vector3(0, 1.65, 8);
+    camera.position.copy(startPosition);
+    let yaw = 0;
+    let pitch = -0.035;
+    camera.rotation.order = "YXZ";
+
+    const hemi = new THREE.HemisphereLight("#c6e0d1", "#263126", 1.55);
+    scene.add(hemi);
+    const moon = new THREE.DirectionalLight("#c6e8d9", 2.7);
+    moon.position.set(-11, 20, -8);
+    moon.castShadow = !isMobile;
+    moon.shadow.mapSize.set(1024, 1024);
+    moon.shadow.camera.left = -30;
+    moon.shadow.camera.right = 30;
+    moon.shadow.camera.top = 35;
+    moon.shadow.camera.bottom = -35;
+    scene.add(moon);
+    const warmRim = new THREE.PointLight("#d6aa70", 48, 34, 2);
+    warmRim.position.set(1, 7, -17);
+    scene.add(warmRim);
+    const tealFill = new THREE.PointLight("#3caa91", 32, 25, 2);
+    tealFill.position.set(-7, 3, -9);
+    scene.add(tealFill);
+
+    function groundHeight(x, z) {
+      return 0.27 * Math.sin(x * 0.16 + z * 0.07)
+        + 0.18 * Math.cos(z * 0.2 - x * 0.12)
+        + 0.09 * Math.sin((x + z) * 0.4)
+        + 0.06 * Math.cos(x * 0.63 + z * 0.3);
+    }
+
+    function makeGroundTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#18231a";
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 18000; i += 1) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const leaf = Math.random() > 0.72;
+        ctx.fillStyle = leaf
+          ? `rgba(${35 + Math.random() * 30},${48 + Math.random() * 38},${26 + Math.random() * 18},${0.1 + Math.random() * 0.22})`
+          : `rgba(${85 + Math.random() * 48},${72 + Math.random() * 38},${46 + Math.random() * 25},${0.04 + Math.random() * 0.14})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, leaf ? 1 + Math.random() * 3 : 1, leaf ? 2 + Math.random() * 5 : 1, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(8, 9);
+      texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      return texture;
+    }
+
+    const terrainGeometry = new THREE.PlaneGeometry(90, 110, 110, 130);
+    const terrainPosition = terrainGeometry.attributes.position;
+    for (let i = 0; i < terrainPosition.count; i += 1) {
+      const x = terrainPosition.getX(i);
+      const localZ = terrainPosition.getY(i);
+      const z = -localZ;
+      terrainPosition.setZ(i, groundHeight(x, z - 27));
+    }
+    terrainGeometry.rotateX(-Math.PI / 2);
+    terrainGeometry.computeVertexNormals();
+    const ground = new THREE.Mesh(terrainGeometry, new THREE.MeshStandardMaterial({
+      map: makeGroundTexture(),
+      color: "#b1bd8b",
+      roughness: 1,
+      metalness: 0
+    }));
+    ground.position.set(0, 0, -27);
+    ground.receiveShadow = !isMobile;
+    scene.add(ground);
+
+    function makePath() {
+      const vertices = [];
+      const uvs = [];
+      const indices = [];
+      const segments = 180;
+      const halfWidth = 1.65;
+      for (let i = 0; i <= segments; i += 1) {
+        const t = i / segments;
+        const z = 18 - t * 80;
+        const centerX = Math.sin(t * 7.8) * 1.35;
+        const width = halfWidth + Math.sin(t * Math.PI * 4) * 0.18;
+        for (const side of [-1, 1]) {
+          const x = centerX + side * width;
+          vertices.push(x, groundHeight(x, z) + 0.045, z);
+          uvs.push(side === -1 ? 0 : 1, t * 10);
+        }
+        if (i < segments) {
+          const a = i * 2;
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const pathTexture = ground.material.map.clone();
+      pathTexture.repeat.set(1, 1);
+      pathTexture.needsUpdate = true;
+      const material = new THREE.MeshStandardMaterial({
+        map: pathTexture,
+        color: "#c5b28a",
+        roughness: 0.97,
+        metalness: 0,
+        side: THREE.DoubleSide
+      });
+      const path = new THREE.Mesh(geometry, material);
+      path.receiveShadow = !isMobile;
+      scene.add(path);
+    }
+    makePath();
+
+    function addTreeColumns() {
+      const treeData = [];
+      for (let i = 0; i < 92; i += 1) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const z = 5 - Math.random() * 75;
+        const x = side * (5.5 + Math.random() * 19);
+        const height = 8 + Math.random() * 14;
+        treeData.push({ x, z, height, radius: 0.22 + Math.random() * 0.37, angle: Math.random() * Math.PI });
+      }
+
+      const trunkGeometry = new THREE.CylinderGeometry(0.12, 0.32, 1, 8, 3);
+      const trunkMaterial = new THREE.MeshStandardMaterial({ color: "#40372c", roughness: 0.94 });
+      const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, treeData.length);
+      const crownGeometry = new THREE.SphereGeometry(1, 8, 6);
+      const crownMaterial = new THREE.MeshStandardMaterial({ color: "#315239", roughness: 0.93, vertexColors: true });
+      const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, treeData.length * 4);
+      const branchGeometry = new THREE.CylinderGeometry(0.025, 0.11, 1, 6);
+      const branchMaterial = new THREE.MeshStandardMaterial({ color: "#3d382a", roughness: 0.96 });
+      const branches = new THREE.InstancedMesh(branchGeometry, branchMaterial, treeData.length * 2);
+      const dummy = new THREE.Object3D();
+      const direction = new THREE.Vector3();
+      let crownIndex = 0;
+      let branchIndex = 0;
+
+      treeData.forEach((tree, i) => {
+        const baseY = groundHeight(tree.x, tree.z);
+        dummy.position.set(tree.x, baseY + tree.height * 0.5, tree.z);
+        dummy.rotation.set(0, tree.angle, 0);
+        dummy.scale.set(tree.radius, tree.height, tree.radius);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+
+        for (let c = 0; c < 4; c += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const crownY = baseY + tree.height * (0.72 + Math.random() * 0.42);
+          const spread = 1.9 + Math.random() * 2.4;
+          dummy.position.set(tree.x + Math.cos(angle) * spread * 0.45, crownY, tree.z + Math.sin(angle) * spread * 0.45);
+          dummy.rotation.set(Math.random() * 0.4, angle, Math.random() * 0.3);
+          dummy.scale.set(spread * 1.15, 1.8 + Math.random() * 2.2, spread);
+          dummy.updateMatrix();
+          crowns.setMatrixAt(crownIndex, dummy.matrix);
+          crowns.setColorAt(crownIndex, new THREE.Color().setHSL(0.29 + Math.random() * 0.06, 0.35 + Math.random() * 0.2, 0.32 + Math.random() * 0.12));
+          crownIndex += 1;
+
+          if (c < 2) {
+            direction.set(Math.cos(angle), 0.38 + Math.random() * 0.32, Math.sin(angle)).normalize();
+            const branchLength = 2.7 + Math.random() * 3.1;
+            const origin = new THREE.Vector3(tree.x, baseY + tree.height * (0.58 + Math.random() * 0.2), tree.z);
+            dummy.position.copy(origin).addScaledVector(direction, branchLength * 0.5);
+            dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+            dummy.scale.set(1, branchLength, 1);
+            dummy.updateMatrix();
+            branches.setMatrixAt(branchIndex, dummy.matrix);
+            branchIndex += 1;
+          }
+        }
+      });
+      trunks.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = true;
+      branches.instanceMatrix.needsUpdate = true;
+      trunks.castShadow = crowns.castShadow = branches.castShadow = !isMobile;
+      scene.add(trunks, branches, crowns);
+    }
+    addTreeColumns();
+
+    function addVinesAndRoots() {
+      const rootMaterial = new THREE.MeshStandardMaterial({ color: "#574735", roughness: 0.96 });
+      const vineMaterial = new THREE.MeshStandardMaterial({ color: "#667b4c", roughness: 0.82 });
+      for (let i = 0; i < 34; i += 1) {
+        const side = i % 2 ? 1 : -1;
+        const z = 4 - Math.random() * 67;
+        const x = side * (7 + Math.random() * 16);
+        const height = 5 + Math.random() * 9;
+        const points = [
+          new THREE.Vector3(x, groundHeight(x, z) + height, z),
+          new THREE.Vector3(x - side * (1 + Math.random() * 2), height * 0.7, z - 1.3),
+          new THREE.Vector3(x + side * (1.2 + Math.random() * 2), height * 0.34, z - 3.8),
+          new THREE.Vector3(x - side * 0.6, groundHeight(x, z - 5) + 0.2, z - 5)
+        ];
+        const curve = new THREE.CatmullRomCurve3(points);
+        const vine = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.045 + Math.random() * 0.04, 5, false), vineMaterial);
+        scene.add(vine);
+      }
+
+      for (let i = 0; i < 22; i += 1) {
+        const side = i % 2 ? 1 : -1;
+        const z = 3 - Math.random() * 58;
+        const x = side * (5.4 + Math.random() * 15);
+        const points = [
+          new THREE.Vector3(x, groundHeight(x, z) + 0.2, z),
+          new THREE.Vector3(x - side * 1.1, groundHeight(x - side * 1.1, z - 0.6) + 0.36, z - 0.6),
+          new THREE.Vector3(x - side * 2.3, groundHeight(x - side * 2.3, z - 1.5) + 0.08, z - 1.5)
+        ];
+        const root = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 12, 0.16 + Math.random() * 0.1, 6, false), rootMaterial);
+        scene.add(root);
+      }
+    }
+    addVinesAndRoots();
+
+    function addPortals() {
+      const colors = ["#d0b879", "#70bfa4", "#b794d6", "#d18b70", "#9ab7d1"];
+      const positions = [-9, -4.5, 0, 4.5, 9];
+      positions.forEach((x, i) => {
+        const z = -24;
+        const base = groundHeight(x, z);
+        const width = 3.05;
+        const height = 4.9 + (i % 2) * 0.5;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x - width * 0.5, base, z),
+          new THREE.Vector3(x - width * 0.56, base + height * 0.53, z),
+          new THREE.Vector3(x - width * 0.24, base + height, z),
+          new THREE.Vector3(x + width * 0.22, base + height * 1.02, z),
+          new THREE.Vector3(x + width * 0.55, base + height * 0.52, z),
+          new THREE.Vector3(x + width * 0.5, base, z)
+        ]);
+        const rootArch = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 44, 0.19, 8, false),
+          new THREE.MeshStandardMaterial({ color: "#473e30", roughness: 0.8 })
+        );
+        rootArch.castShadow = !isMobile;
+        scene.add(rootArch);
+
+        const glowCurve = curve.clone();
+        const glow = new THREE.Mesh(
+          new THREE.TubeGeometry(glowCurve, 44, 0.025, 6, false),
+          new THREE.MeshBasicMaterial({ color: colors[i] })
+        );
+        scene.add(glow);
+
+        const lamp = new THREE.PointLight(colors[i], 11, 7, 2);
+        lamp.position.set(x, base + 2, z - 0.7);
+        scene.add(lamp);
+
+        const keystone = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.17, 1),
+          new THREE.MeshStandardMaterial({ color: colors[i], emissive: colors[i], emissiveIntensity: 1.3, roughness: 0.26, metalness: 0.15 })
+        );
+        keystone.position.set(x, base + height * 0.83, z - 0.12);
+        scene.add(keystone);
+      });
+    }
+    addPortals();
+
+    function addLightShafts() {
+      const colors = ["#d0bd8b", "#9dcab4", "#bad4c4", "#b8a2c6", "#d5ad76"];
+      for (let i = 0; i < 9; i += 1) {
+        const x = (Math.random() - 0.5) * 38;
+        const z = -12 - Math.random() * 42;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.3, 0.12, 12 + Math.random() * 5, 14, 1, true),
+          new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 0.03, depthWrite: false, side: THREE.DoubleSide })
+        );
+        shaft.position.set(x, 6.7, z);
+        shaft.rotation.z = (Math.random() - 0.5) * 0.28;
+        scene.add(shaft);
+        const light = new THREE.SpotLight(colors[i % colors.length], 36, 24, 0.37, 0.82, 2);
+        light.position.set(x, 11, z);
+        light.target.position.set(x + (Math.random() - 0.5) * 3, 0, z - 2);
+        scene.add(light, light.target);
+      }
+    }
+    addLightShafts();
+
+    function addCrystalGrowth() {
+      const geometry = new THREE.IcosahedronGeometry(0.28, 1);
+      for (let i = 0; i < 31; i += 1) {
+        const side = i % 2 ? 1 : -1;
+        const x = side * (2.8 + Math.random() * 13);
+        const z = 2 - Math.random() * 52;
+        const height = 0.24 + Math.random() * 0.95;
+        const hue = i % 3 === 0 ? "#8ebda3" : i % 3 === 1 ? "#b493c7" : "#c2a870";
+        const crystal = new THREE.Mesh(
+          geometry,
+          new THREE.MeshStandardMaterial({ color: hue, emissive: hue, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0.16 })
+        );
+        crystal.position.set(x, groundHeight(x, z) + height * 0.46, z);
+        crystal.scale.set(0.45 + Math.random() * 0.65, height, 0.45 + Math.random() * 0.65);
+        crystal.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.35);
+        scene.add(crystal);
+      }
+    }
+    addCrystalGrowth();
+
+    const particleCount = reduceMotion ? 100 : isMobile ? 180 : 320;
+    const particlePositions = new Float32Array(particleCount * 3);
+    const particleVelocities = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i += 1) {
+      particlePositions[i * 3] = (Math.random() - 0.5) * 32;
+      particlePositions[i * 3 + 1] = Math.random() * 12;
+      particlePositions[i * 3 + 2] = 4 - Math.random() * 58;
+      particleVelocities[i] = 0.1 + Math.random() * 0.34;
+    }
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+    const particles = new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({ color: "#bfdcba", size: isMobile ? 0.055 : 0.065, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true })
+    );
+    scene.add(particles);
+
+    const modelLoader = new GLTFLoader();
+    const modelSources = [
+      {
+        slug: "pachira_aquatica_01",
+        url: "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pachira_aquatica_01/pachira_aquatica_01_1k.gltf",
+        count: 7,
+        minHeight: 2.4,
+        maxHeight: 4.8
+      },
+      {
+        slug: "fern_02",
+        url: "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+        count: 24,
+        minHeight: 0.7,
+        maxHeight: 1.65
+      },
+      {
+        slug: "anthurium_botany_01",
+        url: "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/anthurium_botany_01/anthurium_botany_01_1k.gltf",
+        count: 16,
+        minHeight: 0.6,
+        maxHeight: 1.5
+      }
+    ];
+
+    async function loadPolyHavenModel(source) {
+      const [assetResponse, manifestResponse] = await Promise.all([
+        fetch(source.url),
+        fetch(`https://api.polyhaven.com/files/${source.slug}?resolution=1k&format=gltf`)
+      ]);
+      if (!assetResponse.ok) throw new Error(`No se pudo descargar ${source.slug} (${assetResponse.status}).`);
+      if (!manifestResponse.ok) throw new Error(`No se pudo consultar el manifiesto de ${source.slug} (${manifestResponse.status}).`);
+      const gltf = await assetResponse.json();
+      const manifest = await manifestResponse.json();
+      const includedFiles = manifest?.gltf?.["1k"]?.gltf?.include;
+      if (!includedFiles) throw new Error(`El manifiesto de ${source.slug} no contiene los archivos del modelo.`);
+
+      const urlsByName = new Map(
+        Object.entries(includedFiles).map(([path, file]) => [path.split("/").pop(), file.url])
+      );
+      const resolveAsset = (uri) => {
+        const resolved = urlsByName.get(uri.split("/").pop());
+        if (!resolved) throw new Error(`No se encontró el archivo dependiente "${uri}" de ${source.slug}.`);
+        return resolved;
+      };
+      gltf.buffers = (gltf.buffers || []).map((buffer) => ({ ...buffer, uri: resolveAsset(buffer.uri) }));
+      gltf.images = (gltf.images || []).map((image) => ({ ...image, uri: resolveAsset(image.uri) }));
+
+      return new Promise((resolve, reject) => {
+        modelLoader.parse(JSON.stringify(gltf), "", resolve, reject);
+      });
+    }
+
+    function placeModel(model, source) {
+      const box = new THREE.Box3().setFromObject(model);
+      const height = Math.max(box.max.y - box.min.y, 0.001);
+      const baseScale = 1 / height;
+      const centerX = (box.min.x + box.max.x) * 0.5;
+      const centerZ = (box.min.z + box.max.z) * 0.5;
+      const group = new THREE.Group();
+      model.position.x -= centerX;
+      model.position.z -= centerZ;
+      model.position.y -= box.min.y;
+      group.add(model);
+
+      for (let i = 0; i < source.count; i += 1) {
+        const clone = group.clone(true);
+        const targetHeight = source.minHeight + Math.random() * (source.maxHeight - source.minHeight);
+        clone.scale.setScalar(baseScale * targetHeight);
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const z = 3 - Math.random() * 47;
+        const x = side * (2.4 + Math.random() * 12.5);
+        clone.position.set(x, groundHeight(x, z), z);
+        clone.rotation.y = Math.random() * Math.PI * 2;
+        clone.rotation.z = (Math.random() - 0.5) * 0.1;
+        clone.traverse((node) => {
+          if (node.isMesh) {
+            node.castShadow = !isMobile;
+            node.receiveShadow = !isMobile;
+          }
+        });
+        scene.add(clone);
+      }
+    }
+
+    async function loadModels() {
+      let loaded = 0;
+      setStatus("Cargando modelos 3D CC0…", "");
+      await Promise.all(modelSources.map(async (source) => {
+        try {
+          const gltf = await loadPolyHavenModel(source);
+          placeModel(gltf.scene, source);
+          loaded += 1;
+          setStatus(`Vegetación real ${loaded}/${modelSources.length} cargada · controles activos`, "ready");
+        } catch (error) {
+          failures.push(`${source.slug}: ${error.message}`);
+          failureList.textContent = `No se pudo cargar ${source.slug}: ${error.message} Se conserva la vegetación procedural de la escena.`;
+          setStatus("Algunos modelos externos no cargaron; consulta los recursos.", "error");
+        }
+      }));
+      if (!failures.length) setStatus("Escena lista · modelos 3D CC0 cargados · explora libremente", "ready");
+      else if (loaded) setStatus(`Escena lista · ${loaded}/${modelSources.length} modelos externos cargados`, "error");
+    }
+
+    const keys = new Set();
+    const move = { x: 0, z: 0 };
+    const joystick = document.querySelector("#joystick");
+    const stick = document.querySelector("#stick");
+    let joystickPointer = null;
+    let lookPointer = null;
+    let previousPointer = { x: 0, y: 0 };
+    let isMouseDragging = false;
+
+    function updateOrientation() {
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+    }
+
+    function setJoystick(event) {
+      const rect = joystick.getBoundingClientRect();
+      const radius = rect.width * 0.34;
+      const dx = event.clientX - (rect.left + rect.width * 0.5);
+      const dy = event.clientY - (rect.top + rect.height * 0.5);
+      const distance = Math.min(Math.hypot(dx, dy), radius);
+      const angle = Math.atan2(dy, dx);
+      const x = Math.cos(angle) * distance;
+      const y = Math.sin(angle) * distance;
+      move.x = x / radius;
+      move.z = y / radius;
+      stick.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    }
+
+    joystick.addEventListener("pointerdown", (event) => {
+      joystickPointer = event.pointerId;
+      joystick.setPointerCapture(event.pointerId);
+      setJoystick(event);
+    });
+    joystick.addEventListener("pointermove", (event) => {
+      if (event.pointerId === joystickPointer) setJoystick(event);
+    });
+    const resetJoystick = (event) => {
+      if (event.pointerId !== joystickPointer) return;
+      joystickPointer = null;
+      move.x = move.z = 0;
+      stick.style.transform = "translate(-50%, -50%)";
+    };
+    joystick.addEventListener("pointerup", resetJoystick);
+    joystick.addEventListener("pointercancel", resetJoystick);
+
+    renderer.domElement.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.pointerType === "touch" && event.clientX < window.innerWidth * 0.42) return;
+      lookPointer = event.pointerId;
+      isMouseDragging = event.pointerType === "mouse";
+      previousPointer = { x: event.clientX, y: event.clientY };
+      renderer.domElement.setPointerCapture(event.pointerId);
+    });
+    renderer.domElement.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== lookPointer) return;
+      const dx = event.clientX - previousPointer.x;
+      const dy = event.clientY - previousPointer.y;
+      previousPointer = { x: event.clientX, y: event.clientY };
+      yaw -= dx * 0.0032;
+      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0026, -1.08, 0.8);
+      updateOrientation();
+    });
+    const endLook = (event) => {
+      if (event.pointerId !== lookPointer) return;
+      lookPointer = null;
+      isMouseDragging = false;
+    };
+    renderer.domElement.addEventListener("pointerup", endLook);
+    renderer.domElement.addEventListener("pointercancel", endLook);
+    renderer.domElement.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const direction = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const distance = THREE.MathUtils.clamp(event.deltaY * 0.004, -2.6, 2.6);
+      camera.position.addScaledVector(direction, distance);
+      camera.position.y = 1.62 + groundHeight(camera.position.x, camera.position.z);
+    }, { passive: false });
+
+    window.addEventListener("keydown", (event) => {
+      if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(event.code)) {
+        event.preventDefault();
+        keys.add(event.code);
+      }
+    });
+    window.addEventListener("keyup", (event) => keys.delete(event.code));
+    window.addEventListener("blur", () => keys.clear());
+
+    function resetCamera() {
+      camera.position.copy(startPosition);
+      yaw = 0;
+      pitch = -0.035;
+      updateOrientation();
+    }
+    document.querySelector("#reset").addEventListener("click", resetCamera);
+
+    const clock = new THREE.Clock();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.04);
+      const elapsed = clock.elapsedTime;
+      updateOrientation();
+
+      const forwardAxis = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0)
+        - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) - move.z;
+      const sideAxis = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0)
+        - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + move.x;
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 8.5 : isMobile ? 3.1 : 4.8;
+      const travel = speed * delta;
+      camera.position.addScaledVector(forward, forwardAxis * travel);
+      camera.position.addScaledVector(right, sideAxis * travel);
+      camera.position.y = 1.62 + groundHeight(camera.position.x, camera.position.z);
+
+      const positions = particleGeometry.attributes.position.array;
+      for (let i = 0; i < particleCount; i += 1) {
+        const offset = i * 3;
+        positions[offset + 1] += particleVelocities[i] * delta * (reduceMotion ? 0.16 : 1);
+        positions[offset] += Math.sin(elapsed * 0.45 + i) * delta * 0.045;
+        if (positions[offset + 1] > 12) {
+          positions[offset + 1] = 0.1;
+          positions[offset] = (Math.random() - 0.5) * 32;
+        }
+      }
+      particleGeometry.attributes.position.needsUpdate = true;
+      if (!reduceMotion) {
+        warmRim.intensity = 45 + Math.sin(elapsed * 0.52) * 4;
+        tealFill.intensity = 29 + Math.sin(elapsed * 0.37 + 1.4) * 4;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+    loadModels();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = window.innerWidth < 760 ? 70 : 64;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.25 : 1.75));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    renderer.domElement.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      setStatus("Se perdió el contexto gráfico. Recarga la página para reiniciar la escena.", "error");
+    });
+  </script>
+</body>
+</html>
